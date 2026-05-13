@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎁 Tu Regalo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #FFF0F5;
+    font-family: 'Georgia', serif;
+    overflow: hidden;
+  }
+
+  /* ── Floating confetti particles ── */
+  .particle {
+    position: fixed;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    animation: float-up 6s ease-in infinite;
+  }
+  @keyframes float-up {
+    0%   { transform: translateY(110vh) rotate(0deg); opacity: 0.7; }
+    100% { transform: translateY(-10vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ── Stage ── */
+  #stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+  }
+
+  /* ══════════════════════════════
+     BUTTON STATE
+  ══════════════════════════════ */
+  #gift-btn {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    opacity: 1;
+    transition: opacity 0.7s ease;
+    z-index: 10;
+  }
+  #gift-btn.hidden { opacity: 0; pointer-events: none; }
+
+  .gift-icon {
+    font-size: 64px;
+    animation: bounce 1.8s ease-in-out infinite;
+    filter: drop-shadow(0 4px 12px rgba(255,150,180,0.4));
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50%       { transform: translateY(-10px) rotate(3deg); }
+  }
+
+  .btn {
+    background: linear-gradient(135deg, #FFB7C5, #FF8FAB);
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    padding: 18px 42px;
+    font-size: 18px;
+    font-family: 'Georgia', serif;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(255,100,140,0.35);
+    animation: pulse 2s ease-in-out infinite;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:hover  { transform: scale(1.06); }
+  .btn:active { transform: scale(0.97); box-shadow: 0 2px 10px rgba(255,100,140,0.3); }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 6px 24px rgba(255,100,140,0.35); }
+    50%       { box-shadow: 0 6px 36px rgba(255,100,140,0.65), 0 0 0 10px rgba(255,143,171,0.15); }
+  }
+
+  .hint {
+    font-size: 13px;
+    color: #E8899A;
+    letter-spacing: 1px;
+    animation: blink 2.5s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 0.5; } 50% { opacity: 1; }
+  }
+
+  /* ══════════════════════════════
+     HYENA STATE
+  ══════════════════════════════ */
+  #hyena-wrap {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    opacity: 0;
+    transform: scale(0.6) translateY(30px);
+    transition: opacity 0.8s ease 0.2s, transform 0.8s cubic-bezier(0.34,1.56,0.64,1) 0.2s;
+    pointer-events: none;
+  }
+  #hyena-wrap.visible {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    pointer-events: auto;
+  }
+
+  .message {
+    margin-top: 28px;
+    font-size: 22px;
+    color: #C46080;
+    letter-spacing: 1px;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.6s ease 1s, transform 0.6s ease 1s;
+  }
+  #hyena-wrap.visible .message {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .message span {
+    display: block;
+    font-size: 14px;
+    color: #E8A0B4;
+    margin-top: 6px;
+    font-style: italic;
+  }
+
+  /* ══════════════════════════════
+     CSS HYENA
+     Base size: ~200px wide
+  ══════════════════════════════ */
+  .hyena {
+    position: relative;
+    width: 200px;
+    height: 220px;
+    animation: breathe 3s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scaleY(1);    }
+    50%       { transform: scaleY(1.03) translateY(-2px); }
+  }
+
+  /* ── Body ── */
+  .body {
+    position: absolute;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 130px; height: 110px;
+    background: #C8A882;
+    border-radius: 55px 55px 60px 60px;
+  }
+
+  /* body spots */
+  .body::before {
+    content: '';
+    position: absolute;
+    top: 20px; left: 18px;
+    width: 22px; height: 16px;
+    background: #A8805A;
+    border-radius: 50%;
+    opacity: 0.5;
+  }
+  .body::after {
+    content: '';
+    position: absolute;
+    top: 38px; right: 22px;
+    width: 14px; height: 18px;
+    background: #A8805A;
+    border-radius: 50%;
+    opacity: 0.5;
+  }
+
+  /* ── Belly (lighter patch) ── */
+  .belly {
+    position: absolute;
+    bottom: 8px; left: 50%;
+    transform: translateX(-50%);
+    width: 70px; height: 60px;
+    background: #E8CBAA;
+    border-radius: 50%;
+  }
+
+  /* ── Head ── */
+  .head {
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 150px; height: 140px;
+    background: #C8A882;
+    border-radius: 60px 60px 50px 50px;
+    z-index: 2;
+  }
+
+  /* ── Ears ── */
+  .ear {
+    position: absolute;
+    top: -28px;
+    width: 44px; height: 50px;
+    background: #B89060;
+    border-radius: 50% 50% 30% 30%;
+    z-index: 1;
+    animation: ear-wiggle 3s ease-in-out infinite;
+  }
+  .ear-left  { left: 14px;  transform-origin: bottom center; }
+  .ear-right { right: 14px; transform-origin: bottom center; animation-delay: 0.2s; }
+
+  @keyframes ear-wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25%       { transform: rotate(-8deg); }
+    75%       { transform: rotate(6deg); }
+  }
+
+  /* inner ear */
+  .ear::before {
+    content: '';
+    position: absolute;
+    bottom: 8px; left: 50%;
+    transform: translateX(-50%);
+    width: 22px; height: 28px;
+    background: #F4C4C4;
+    border-radius: 50% 50% 30% 30%;
+  }
+
+  /* ── Face ── */
+
+  /* Forehead spot */
+  .head::before {
+    content: '';
+    position: absolute;
+    top: 18px; left: 50%;
+    transform: translateX(-50%);
+    width: 30px; height: 18px;
+    background: #A8805A;
+    border-radius: 50%;
+    opacity: 0.35;
+  }
+
+  /* Muzzle */
+  .muzzle {
+    position: absolute;
+    bottom: 22px; left: 50%;
+    transform: translateX(-50%);
+    width: 70px; height: 48px;
+    background: #DEB890;
+    border-radius: 40px 40px 36px 36px;
+  }
+
+  /* nose */
+  .nose {
+    position: absolute;
+    top: 8px; left: 50%;
+    transform: translateX(-50%);
+    width: 22px; height: 14px;
+    background: #8B5E40;
+    border-radius: 50%;
+  }
+  /* nostrils */
+  .nose::before, .nose::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    width: 5px; height: 5px;
+    background: #5C3A20;
+    border-radius: 50%;
+  }
+  .nose::before { left: 4px; }
+  .nose::after  { right: 4px; }
+
+  /* smile */
+  .smile {
+    position: absolute;
+    bottom: 8px; left: 50%;
+    transform: translateX(-50%);
+    width: 34px; height: 14px;
+    border-bottom: 3px solid #8B5E40;
+    border-radius: 0 0 50% 50%;
+  }
+
+  /* ── Eyes ── */
+  .eye {
+    position: absolute;
+    top: 44px;
+    width: 34px; height: 36px;
+    background: #fff;
+    border-radius: 50%;
+    border: 2.5px solid #6B4226;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .eye-left  { left: 22px; }
+  .eye-right { right: 22px; }
+
+  /* iris */
+  .iris {
+    width: 20px; height: 22px;
+    background: radial-gradient(circle at 35% 35%, #7B5EA7, #3D2060);
+    border-radius: 50%;
+    position: relative;
+  }
+
+  /* pupil shine */
+  .iris::before {
+    content: '';
+    position: absolute;
+    top: 3px; left: 4px;
+    width: 7px; height: 7px;
+    background: white;
+    border-radius: 50%;
+    opacity: 0.8;
+  }
+
+  /* eyelash accent */
+  .eye::after {
+    content: '';
+    position: absolute;
+    top: -2px; left: 6px;
+    width: 20px; height: 6px;
+    border-top: 3px solid #6B4226;
+    border-radius: 50%;
+  }
+
+  /* blink animation */
+  .eye { animation: blink-eye 5s ease-in-out infinite; }
+  .eye-right { animation-delay: 0.15s; }
+  @keyframes blink-eye {
+    0%, 94%, 100% { transform: scaleY(1); }
+    96%            { transform: scaleY(0.08); }
+  }
+
+  /* ── Cheek blush ── */
+  .blush {
+    position: absolute;
+    top: 70px;
+    width: 24px; height: 12px;
+    background: #FFB3C6;
+    border-radius: 50%;
+    opacity: 0.55;
+  }
+  .blush-left  { left: 12px; }
+  .blush-right { right: 12px; }
+
+  /* ── Legs ── */
+  .legs {
+    position: absolute;
+    bottom: -28px; left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 28px;
+  }
+  .leg {
+    width: 28px; height: 44px;
+    background: #C8A882;
+    border-radius: 14px 14px 20px 20px;
+    position: relative;
+  }
+  /* paw */
+  .leg::after {
+    content: '';
+    position: absolute;
+    bottom: -8px; left: 50%;
+    transform: translateX(-50%);
+    width: 32px; height: 16px;
+    background: #B89060;
+    border-radius: 50%;
+  }
+
+  /* ── Tail ── */
+  .tail {
+    position: absolute;
+    bottom: 30px; right: -32px;
+    width: 20px; height: 70px;
+    background: #C8A882;
+    border-radius: 10px 10px 14px 14px;
+    transform-origin: bottom center;
+    transform: rotate(20deg);
+    animation: tail-wag 2s ease-in-out infinite;
+  }
+  .tail::after {
+    content: '';
+    position: absolute;
+    top: -10px; left: 50%;
+    transform: translateX(-50%);
+    width: 26px; height: 26px;
+    background: #DEB890;
+    border-radius: 50%;
+  }
+  @keyframes tail-wag {
+    0%, 100% { transform: rotate(18deg); }
+    50%       { transform: rotate(38deg); }
+  }
+
+  /* ── Stars/sparkles around hyena ── */
+  .sparkle {
+    position: absolute;
+    font-size: 20px;
+    opacity: 0;
+    animation: sparkle-pop 2s ease-out forwards;
+  }
+  @keyframes sparkle-pop {
+    0%   { opacity: 0; transform: scale(0) rotate(0deg); }
+    40%  { opacity: 1; transform: scale(1.3) rotate(20deg); }
+    100% { opacity: 0.6; transform: scale(1) rotate(0deg); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating particles -->
+<div class="particle" style="left:10%; background:#FFB7C5; animation-delay:0s; animation-duration:7s;"></div>
+<div class="particle" style="left:25%; background:#B5D5F5; animation-delay:1.2s; animation-duration:5.5s;"></div>
+<div class="particle" style="left:50%; background:#C8F5C0; animation-delay:0.5s; animation-duration:8s;"></div>
+<div class="particle" style="left:70%; background:#FFE0A0; animation-delay:2s; animation-duration:6s;"></div>
+<div class="particle" style="left:88%; background:#D5B5F5; animation-delay:0.8s; animation-duration:7.5s;"></div>
+<div class="particle" style="left:40%; background:#FFB7C5; animation-delay:3s; animation-duration:6.5s;"></div>
+
+<div id="stage">
+
+  <!-- ── BUTTON ── -->
+  <div id="gift-btn">
+    <div class="gift-icon">🎁</div>
+    <button class="btn" onclick="openGift()">Toca para Abrir regalo!</button>
+    <p class="hint">✨ toca para descubrir ✨</p>
+  </div>
+
+  <!-- ── HYENA ── -->
+  <div id="hyena-wrap">
+
+    <!-- CSS Hyena -->
+    <div class="hyena">
+
+      <!-- Tail (behind body) -->
+      <div class="tail"></div>
+
+      <!-- Body -->
+      <div class="body">
+        <div class="belly"></div>
+        <!-- Legs -->
+        <div class="legs">
+          <div class="leg"></div>
+          <div class="leg"></div>
+        </div>
+      </div>
+
+      <!-- Head -->
+      <div class="head">
+        <!-- Ears -->
+        <div class="ear ear-left"></div>
+        <div class="ear ear-right"></div>
+        <!-- Eyes -->
+        <div class="eye eye-left"><div class="iris"></div></div>
+        <div class="eye eye-right"><div class="iris"></div></div>
+        <!-- Blush -->
+        <div class="blush blush-left"></div>
+        <div class="blush blush-right"></div>
+        <!-- Muzzle -->
+        <div class="muzzle">
+          <div class="nose"></div>
+          <div class="smile"></div>
+        </div>
+      </div>
+
+      <!-- Sparkles (injected by JS) -->
+    </div>
+
+    <p class="message">
+      ¡Sorpresa! 🥳
+      <span>Una hiena bebe para vos pedazo de wachinazo, te amo🤎</span>
+    </p>
+  </div>
+
+</div>
+
+<script>
+  function openGift() {
+    const btn  = document.getElementById('gift-btn');
+    const wrap = document.getElementById('hyena-wrap');
+    const hyena = wrap.querySelector('.hyena');
+
+    btn.classList.add('hidden');
+
+    setTimeout(() => {
+      wrap.classList.add('visible');
+
+      // Inject sparkles
+      const positions = [
+        { top: '-30px', left: '-30px', delay: '0.8s' },
+        { top: '-20px', right: '-30px', delay: '1.0s' },
+        { bottom: '80px', left: '-40px', delay: '1.2s' },
+        { bottom: '60px', right: '-40px', delay: '0.9s' },
+        { top: '40%', left: '-50px', delay: '1.4s' },
+      ];
+      const emojis = ['✨','⭐','🌸','💛','🌟'];
+      positions.forEach((pos, i) => {
+        const s = document.createElement('div');
+        s.className = 'sparkle';
+        s.textContent = emojis[i];
+        Object.assign(s.style, pos);
+        s.style.animationDelay = pos.delay;
+        hyena.appendChild(s);
+      });
+    }, 600);
+  }
+</script>
+</body>
+</html>
